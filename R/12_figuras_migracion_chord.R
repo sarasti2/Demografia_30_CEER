@@ -6,18 +6,10 @@
 # figuras 3 y 4 de Acosta y Gu (2022, DTSERU 304), a los flujos que
 # genera R/11_flujos_migracion_geih.R para 2012, 2019, 2022 y 2024.
 #
-# Cambios frente al código original:
-#  - Los colores se asignan por nombre de departamento, no por posición,
-#    para que cada departamento conserve su color en todos los años.
-#  - La versión regional ordena los sectores por región (Caribe, Andina
-#    central, Andina oriental, Pacífica, Orinoquía y Amazonía) y colorea
-#    cada departamento con el color de su región.
-#  - Se guarda con png() (ggsave no captura gráficos base de circlize).
-#
-# Salidas en output/graficas/migracion/:
-#   chord_{5y|1y}_{año}.png            un color por departamento
-#   chord_{5y|1y}_{año}_regiones.png   un color por región
-#   chord_5y_panel.png                 los cuatro años lado a lado
+# Salidas en output/graficas/migracion/ (cada una en .png y .eps):
+#   chord_{5y|1y}_{año}            un color por departamento
+#   chord_{5y|1y}_{año}_regiones   un color por región
+#   chord_5y_panel                 los cuatro años lado a lado
 # =====================================================================
 
 if (!exists("data_dir")) source("R/00_setup.R")
@@ -114,6 +106,26 @@ chord <- function(mig, titulo, regional = FALSE, cex_nombres = 0.7) {
   circos.clear()
 }
 
+# Guarda la misma figura en PNG y en EPS. 'dibujar' es una función sin
+# argumentos que hace el gráfico; se llama una vez por formato.
+#
+# El EPS se escribe con cairo_ps(): postscript() no admite transparencia
+# (las cuerdas usan transparency = 0.25) y da problemas con las tildes.
+# cairo_ps() conserva textos y contornos como vector y pasa a imagen solo
+# las partes semitransparentes, a la resolución de fallback_resolution.
+guardar_png_eps <- function(base, ancho, alto, dibujar) {
+  png(paste0(base, ".png"), width = ancho, height = alto, units = "in", res = 300)
+  dibujar()
+  dev.off()
+
+  cairo_ps(paste0(base, ".eps"), width = ancho, height = alto,
+           onefile = FALSE, fallback_resolution = 600)
+  dibujar()
+  dev.off()
+
+  cat("Guardado:", paste0(base, ".png"), "y .eps\n")
+}
+
 etiqueta_h <- c("5y" = "Five-years migration flows", "1y" = "One-year migration flows")
 anios <- sort(as.integer(unique(sub("flows_[15]y_(\\d{4})\\.csv", "\\1",
   list.files(dir_tab_mig, pattern = "^flows_[15]y_\\d{4}\\.csv$")))))
@@ -126,29 +138,27 @@ for (h in c("5y", "1y")) {
     mig <- leer_flujos(h, a)
     if (is.null(mig)) next
     for (regional in c(FALSE, TRUE)) {
-      archivo <- file.path(dir_graf_mig, sprintf("chord_%s_%s%s.png", h, a,
-                                                 if (regional) "_regiones" else ""))
-      png(archivo, width = 8, height = 8, units = "in", res = 300)
-      chord(mig, sprintf("%s, %s", etiqueta_h[h], a), regional = regional)
-      dev.off()
-      cat("Guardado:", archivo, "\n")
+      base <- file.path(dir_graf_mig, sprintf("chord_%s_%s%s", h, a,
+                                              if (regional) "_regiones" else ""))
+      guardar_png_eps(base, 8, 8, function() {
+        chord(mig, sprintf("%s, %s", etiqueta_h[h], a), regional = regional)
+      })
     }
   }
 }
 
 # ---------------------------------------------------------------------
-# 2. PANEL CON TODOS LOS AÑOS (5 AÑOS), COMO LA FIGURA 4 DEL DOCUMENTO
+# 2. PANEL CON TODOS LOS AÑOS (5 AÑOS)
 # ---------------------------------------------------------------------
 anios_5y <- anios[file.exists(file.path(dir_tab_mig, sprintf("flows_5y_%s.csv", anios)))]
 if (length(anios_5y) > 1) for (regional in c(FALSE, TRUE)) {
-  archivo <- file.path(dir_graf_mig, sprintf("chord_5y_panel%s.png",
-                                             if (regional) "_regiones" else ""))
-  png(archivo, width = 6 * length(anios_5y), height = 6.3, units = "in", res = 300)
-  layout(matrix(seq_along(anios_5y), nrow = 1))
-  for (a in anios_5y) chord(leer_flujos("5y", a), as.character(a),
-                         regional = regional, cex_nombres = 0.6)
-  dev.off()
-  cat("Guardado:", archivo, "\n")
+  base <- file.path(dir_graf_mig, sprintf("chord_5y_panel%s",
+                                          if (regional) "_regiones" else ""))
+  guardar_png_eps(base, 6 * length(anios_5y), 6.3, function() {
+    layout(matrix(seq_along(anios_5y), nrow = 1))
+    for (a in anios_5y) chord(leer_flujos("5y", a), as.character(a),
+                           regional = regional, cex_nombres = 0.6)
+  })
 }
 
 if (exists("clean_session")) clean_session()

@@ -118,6 +118,7 @@ p_scatter <- panel %>%
 ggsave(file.path(dir_graf_resumen, "Densidad_vs_TFR.png"),
        p_scatter, width = 11, height = 7, dpi = 300)
 
+writexl::write_xlsx(densidad, file.path(dir_tablas, "Densidad_departamental.xlsx"))
 cat("\nResultados guardados en", dir_graf_resumen, "\n")
 
 clean_session()
