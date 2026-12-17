@@ -26,6 +26,7 @@ Las decisiones metodológicas de ambos módulos (definiciones, supuestos, ajuste
 │   └── graficas/                # Figuras de fecundidad por indicador
 │       └── migracion/           # Diagramas de cuerdas
 ├── Documento/                   # Presentación (slides.tex) y bibliografía
+├── Serie_Nacimientos/           # Serie de tiempo historica recogida por Juliana Jaramillo de la tasa bruta de natalidad entre 1936 y 2024
 └── README.md
 ```
 
